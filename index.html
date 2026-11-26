@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RL Impostor - بارتي روكيت ليق</title>
+    <!-- مكتبة الربط المباشر بين الأجهزة بدون قاعدة بيانات -->
+    <script src="https://unpkg.com"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --blue: #0284c7;
+            --orange: #f97316;
+            --text: #f8fafc;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: var(--card);
+            width: 100%;
+            max-width: 450px;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border-top: 4px solid var(--blue);
+            border-bottom: 4px solid var(--orange);
+        }
+        h1, h2, h3 { text-align: center; margin-top: 0; }
+        .logo { font-size: 28px; font-weight: 900; letter-spacing: 1px; }
+        .logo span:first-child { color: var(--blue); }
+        .logo span:last-child { color: var(--orange); }
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            font-size: 16px;
+            text-align: center;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            color: white;
+        }
+        .btn-blue { background: var(--blue); }
+        .btn-blue:hover { background: #0369a1; }
+        .btn-orange { background: var(--orange); }
+        .btn-orange:hover { background: #ea580c; }
+        .btn-danger { background: var(--danger); }
+        .btn-success { background: var(--success); }
+        .hidden { display: none !important; }
+        .room-code {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            color: var(--orange);
+            border: 2px dashed #334155;
+            margin: 15px 0;
+            user-select: all;
+        }
+        .player-list { list-style: none; padding: 0; margin: 15px 0; }
+        .player-item {
+            background: #0f172a;
+            padding: 12px 15px;
+            margin: 6px 0;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .badge {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: var(--blue);
+        }
+        .role-box {
+            background: #0f172a;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 15px 0;
+            border: 2px solid #334155;
+        }
+        .role-title { font-size: 26px; font-weight: 900; margin-bottom: 10px; }
+        .mission-box {
+            background: rgba(249, 115, 22, 0.15);
+            border: 1px solid var(--orange);
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            color: #fdba74;
+        }
+        .vote-btn {
+            background: #0f172a;
+            border: 1px solid #334155;
+            text-align: right;
+            display: flex;
+            justify-content: space-between;
+        }
+        .vote-btn:hover { border-color: var(--orange); }
+        .vote-btn.selected { background: var(--orange); color: white; }
+        .controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .small-btn { width: 40px; padding: 8px; margin: 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 class="logo"><span>ROCKET</span> <span>IMPOSTOR</span></h1>
+
+    <!-- شاشة البداية -->
+    <div id="home-screen">
+        <input type="text" id="player-name" placeholder="اكتب اسمك هنا..." maxlength="15">
+        <button class="btn-blue" id="create-btn" onclick="createRoom()">إنشاء بارتي جديد (هوست)</button>
+        <div style="text-align:center; margin: 10px 0; color:#64748b;">— أو انضم لأخوياك —</div>
+        <input type="text" id="join-code" placeholder="أدخل كود البارتي (4 أرقام)" maxlength="4" inputmode="numeric">
+        <button class="btn-orange" id="join-btn" onclick="joinRoom()">دخول البارتي</button>
+        <p id="conn-status" style="text-align:center; color:var(--orange); font-size:14px;"></p>
+    </div>
+
+    <!-- شاشة الانتظار (اللوبي) -->
+    <div id="lobby-screen" class="hidden">
+        <p style="text-align:center; color:#94a3b8; margin-bottom:5px;">أعطِ هذا الكود لأخوياك:</p>
+        <div class="room-code" id="display-code">----</div>
+        
+        <div id="host-settings" class="hidden">
+            <div class="controls-row">
+                <span>الحد الأقصى للاعبين: <strong id="max-players-display">7</strong></span>
+                <div>
+                    <button class="btn-blue small-btn" onclick="changeMaxPlayers(-1)">-</button>
+                    <button class="btn-blue small-btn" onclick="changeMaxPlayers(1)">+</button>
+                </div>
+            </div>
+        </div>
+
+        <h3>اللاعبون المتواجدون (<span id="player-count">0</span>/<span id="max-count">7</span>):</h3>
+        <ul class="player-list" id="lobby-players"></ul>
+
+        <button id="start-game-btn" class="btn-success hidden" onclick="startGame()">توزيع الأدوار وبدء القيم</button>
+        <p id="waiting-host-msg" style="text-align:center; color:#94a3b8;">بانتظار الهوست يبدأ القيم...</p>
+    </div>
+
+    <!-- شاشة الدور والمهمة أثناء اللعب -->
+    <div id="game-screen" class="hidden">
+        <div class="role-box">
+            <div style="color:#94a3b8; font-size:14px;">دورك في هذا القيم:</div>
+            <div class="role-title" id="my-role">---</div>
+            <div id="my-role-desc" style="font-size:15px; line-height:1.5;"></div>
+            <div id="my-mission-container" class="mission-box hidden">
+                <strong>مهمتك السرية:</strong>
+                <div id="my-mission" style="margin-top:5px; font-weight:bold; font-size:17px;"></div>
+            </div>
+        </div>
+
+        <p style="text-align:center; color:#94a3b8; font-size:14px;">العبوا القيم في روكيت ليق الآن، وبعد نهاية القيم ارجعوا للتصويت!</p>
+        
+        <button id="start-vote-btn" class="btn-orange hidden" onclick="triggerVoting()">انتهى القيم - ابدأ التصويت السري</button>
+    </div>
+
+    <!-- شاشة التصويت السري -->
+    <div id="vote-screen" class="hidden">
+        <h2>التصويت السري 🤫</h2>
+        <p style="text-align:center; color:#94a3b8; font-size:14px;">اختر الشخص اللي تشك إنه إمبوستر (تصويتك سري تماماً):</p>
+        <div id="vote-options"></div>
+        <button id="submit-vote-btn" class="btn-blue" onclick="submitVote()">تأكيد التصويت</button>
+        <p id="vote-status" style="text-align:center; color:var(--success); font-weight:bold;"></p>
+        <button id="end-vote-btn" class="btn-danger hidden" onclick="calculateResults()">إنهاء التصويت وكشف النتيجة</button>
+    </div>
+
+    <!-- شاشة النتيجة -->
+    <div id="result-screen" class="hidden">
+        <h2>نتيجة التصويت!</h2>
+        <div class="role-box" id="result-box">
+            <div id="ejected-name" style="font-size:24px; font-weight:bold; margin-bottom:10px;"></div>
+            <div id="ejected-role" style="font-size:18px; margin-bottom:10px;"></div>
+            <div id="game-outcome" style="font-size:16px; color:var(--orange); font-weight:bold;"></div>
+        </div>
+        <button id="next-round-btn" class="btn-blue hidden" onclick="nextRound()">العودة للوبي لقيم جديد</button>
+    </div>
+</div>
+
+<script>
+    const PREFIX = "rl-party-game-";
+    let peer = null;
+    let connections = []; // للهوست: قائمة اتصالات اللاعبين
+    let hostConn = null;  // للاعب: الاتصال بالهوست
+    let myId = "";
+    let myName = "";
+    let isHost = false;
+    let roomCode = "";
+    let selectedVote = null;
+    let hasVoted = false;
+
+    // حالة الغرفة (تُدار عند الهوست وتُرسل للجميع)
+    let roomState = {
+        maxPlayers: 7,
+        status: 'lobby',
+        players: {},
+        votes: {},
+        result: null
+    };
+
+    const missionsList = [
+        "فجّر ({target}) 3 مرات خلال القيم بدون ما يحس إنك قاصد!",
+        "سجّل هدف عكسي في مرماكم وخل ({target}) يبان كأنه السبب!",
+        "اسرق البوست الكبير من قدام ({target}) 4 مرات!",
+        "اصدم ({target}) وخرب عليه تسديدة أو تصدي مرتين في القيم!",
+        "خل ({target}) يجيب أقل نقاط في الفريق!",
+        "لا تلمس الكورة نهائياً لأول 40 ثانية من القيم بدون ما يلاحظ ({target})!",
+        "اضغط 'What a save!' في الشات كل مرة يدخل هدف على ({target})!"
+    ];
+
+    function showScreen(screenId) {
+        ['home-screen', 'lobby-screen', 'game-screen', 'vote-screen', 'result-screen'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function setStatus(msg) {
+        document.getElementById('conn-status').innerText = msg;
+    }
+
+    // إرسال التحديثات لجميع اللاعبين (يعمل عند الهوست فقط)
